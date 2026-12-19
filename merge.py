@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 from pypdf import PdfWriter
 
 
-pdf_files = ["input/file1.pdf", "input/file2.pdf"]
+pdf_files = ["Cancelled-cheque-smutt.pdf", "vaccination2026dec.pdf"]
 writer = PdfWriter()
 
 # Append every PDF in the array, in order.
