@@ -1,3 +1,4 @@
+import argparse
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -73,7 +74,14 @@ def merge_pdfs(
     return result_path
 
 
-def main() -> None:
+def main(mode: str = "all") -> None:
+    if mode == "images":
+        merge_images()
+        return
+    if mode == "pdfs":
+        merge_pdfs()
+        return
+
     image_paths = list_files(IMAGE_INPUT_DIR, IMAGE_EXTENSIONS)
     pdf_paths = list_files(PDF_INPUT_DIR, {".pdf"})
     if not image_paths and not pdf_paths:
@@ -88,4 +96,12 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description="Merge images or PDF files.")
+    parser.add_argument(
+        "mode",
+        choices=("images", "pdfs", "all"),
+        nargs="?",
+        default="all",
+        help="input type to merge (default: merge both available types)",
+    )
+    main(parser.parse_args().mode)
