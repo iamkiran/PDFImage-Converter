@@ -1,4 +1,4 @@
-name: Merge PDFs
+name: Merge images and PDFs
 
 on:
   workflow_dispatch:
@@ -15,14 +15,22 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install pypdf
+      - name: Install dependencies
         run: pip install -r requirements.txt
 
-      - name: Merge PDFs
+      - name: Merge images and PDFs
         run: python merge.py
 
-      - name: Upload merged PDF
+      - name: Upload merged images PDF
         uses: actions/upload-artifact@v4
         with:
-          name: merged-pdf
-          path: merged*.pdf
+          name: merged-images-pdf
+          path: merged-images/*.pdf
+          if-no-files-found: warn
+
+      - name: Upload merged PDFs
+        uses: actions/upload-artifact@v4
+        with:
+          name: merged-pdfs
+          path: merged-pdfs/*.pdf
+          if-no-files-found: warn
