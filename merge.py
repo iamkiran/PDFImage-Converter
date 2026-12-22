@@ -9,7 +9,9 @@ from pypdf import PdfWriter
 IMAGE_INPUT_DIR = Path("images")
 IMAGE_OUTPUT_DIR = Path("merged-images")
 PDF_INPUT_DIR = Path("pdf")
-PDF_OUTPUT_DIR = Path("merged-pdfs")
+PDF_OUTPUT_DIR = Path(
+    f"merged-pdfs-{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}"
+)
 IMAGE_EXTENSIONS = {".bmp", ".gif", ".jpeg", ".jpg", ".png", ".tif", ".tiff", ".webp"}
 
 
