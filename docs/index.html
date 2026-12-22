@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Merge PDFs or convert images to PDF in your browser.">
+    <title>PDF &amp; Image Converter</title>
+    <link rel="stylesheet" href="./styles.css">
+    <script defer src="./vendor/pdf-lib.min.js"></script>
+    <script defer src="./app.js"></script>
+  </head>
+  <body>
+    <main class="container">
+      <header class="page-header">
+        <p class="eyebrow">Runs locally in your browser</p>
+        <h1>PDF &amp; Image Converter</h1>
+        <p>Combine PDFs or turn a set of images into one PDF. Your files stay on your device.</p>
+      </header>
+
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+
+      <section class="card" aria-labelledby="images-heading">
+        <h2 id="images-heading">Images to PDF</h2>
+        <p>Select images in the order you want them to appear.</p>
+        <form data-mode="images">
+          <label for="images">Images (BMP, GIF, JPEG, PNG, or WebP)</label>
+          <input id="images" name="files" type="file" accept=".bmp,.gif,.jpeg,.jpg,.png,.webp,image/bmp,image/gif,image/jpeg,image/png,image/webp" multiple required>
+          <button type="submit">Convert images to PDF</button>
+        </form>
+      </section>
+
+      <section class="card" aria-labelledby="pdfs-heading">
+        <h2 id="pdfs-heading">Merge PDFs</h2>
+        <p>Select PDF files in the order you want them combined.</p>
+        <form data-mode="pdfs">
+          <label for="pdfs">PDF files</label>
+          <input id="pdfs" name="files" type="file" accept=".pdf,application/pdf" multiple required>
+          <button type="submit">Merge PDFs</button>
+        </form>
+      </section>
+
+      <p class="notice">Limits: 20 files and 25 MB per operation; images are limited to 16 megapixels total. Processing is done in this browser. The hosted site is public, so don't share private documents through a shared device.</p>
+      <footer>PDF processing powered by <a href="https://github.com/Hopding/pdf-lib">pdf-lib</a>.</footer>
+    </main>
+  </body>
+</html>

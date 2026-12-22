@@ -1,0 +1,126 @@
+:root {
+  color-scheme: light;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #17212b;
+  background: #f4f6f8;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+.container {
+  width: min(100% - 32px, 720px);
+  margin: 48px auto;
+}
+
+.page-header {
+  margin-bottom: 28px;
+}
+
+.page-header h1 {
+  margin: 4px 0 8px;
+  font-size: clamp(2rem, 8vw, 3rem);
+  line-height: 1.1;
+}
+
+.page-header p,
+.card p {
+  color: #4b5563;
+  line-height: 1.55;
+}
+
+.eyebrow {
+  margin: 0;
+  color: #0969da;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.card {
+  margin: 18px 0;
+  padding: 24px;
+  border: 1px solid #dce2e8;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 2px 8px rgb(23 33 43 / 4%);
+}
+
+.card h2 {
+  margin: 0;
+}
+
+label {
+  display: block;
+  margin: 18px 0 8px;
+  font-weight: 600;
+}
+
+input[type="file"] {
+  display: block;
+  width: 100%;
+  margin-bottom: 18px;
+}
+
+button {
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 6px;
+  background: #0969da;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #0757b3;
+}
+
+button:disabled {
+  background: #6e7781;
+  cursor: wait;
+}
+
+.status {
+  min-height: 1.5em;
+  color: #1f2328;
+}
+
+.status.error {
+  padding: 12px 16px;
+  border-radius: 6px;
+  background: #ffebe9;
+  color: #82071e;
+}
+
+.notice,
+footer {
+  color: #4b5563;
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+footer {
+  margin-top: 28px;
+}
+
+a {
+  color: #0969da;
+}
+
+@media (max-width: 600px) {
+  .container {
+    margin: 24px auto;
+  }
+
+  .card {
+    padding: 18px;
+  }
+}
