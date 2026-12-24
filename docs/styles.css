@@ -154,13 +154,9 @@ label {
   font-weight: 650;
 }
 
-input[type="file"],
-select {
+input[type="file"] {
   display: block;
   width: 100%;
-}
-
-input[type="file"] {
   min-height: 100px;
   margin: 0 0 20px;
   padding: 15px;
@@ -176,17 +172,6 @@ input[type="file"] {
 input[type="file"]:hover {
   border-color: #9389f3;
   background: #f6f5ff;
-}
-
-select {
-  min-height: 46px;
-  margin: 0 0 18px;
-  padding: 10px 12px;
-  border: 1px solid #c9cde0;
-  border-radius: 11px;
-  background: #fff;
-  color: #363d56;
-  cursor: pointer;
 }
 
 input[type="file"]::file-selector-button {
