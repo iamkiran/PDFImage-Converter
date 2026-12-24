@@ -267,15 +267,17 @@ for (const form of document.querySelectorAll("form[data-mode]")) {
         }
         showStatus("Compressing pages to try to get below 1 MiB…");
         const compressed = await compressPdf(new Uint8Array(await file.arrayBuffer()));
+        if (!compressed.reachedTarget) {
+          showStatus("Compression couldn't get below 1 MiB. No download was created.", true);
+          return;
+        }
         if (!compressed.reduced) {
           showStatus("Compression couldn't reduce this PDF. No download was created.", true);
           return;
         }
         result = compressed.bytes;
         filename = `${file.name.replace(/\.pdf$/i, "")}-compressed.pdf`;
-        completionMessage = compressed.reachedTarget
-          ? `Compressed to ${formatFileSize(result.length)}. Text is no longer selectable.`
-          : `Best-effort compression produced ${formatFileSize(result.length)}; it couldn't be reduced below 1 MiB. Text is no longer selectable.`;
+        completionMessage = `Compressed to ${formatFileSize(result.length)}. Text is no longer selectable.`;
       }
 
       downloadPdf(result, filename);

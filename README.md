@@ -29,9 +29,9 @@ browser. The Merge PDFs form downloads the merged file as
 the merged file as `merged-images-YYYYMMDD-HHmmss.pdf` using local time. The
 separate Compress PDF form accepts one PDF larger than 1 MiB and rasterizes its
 pages to try to get the result below 1 MiB. Rasterized pages lose
-selectable/searchable text, and PDFs with many pages may remain larger than
-the target. The `merge.py` script and GitHub Actions workflows remain available
-for local and Actions-based use.
+selectable/searchable text. If the result cannot be reduced below 1 MiB, the app
+reports that and does not create a download. The `merge.py` script and GitHub
+Actions workflows remain available for local and Actions-based use.
 See [compression details](docs/COMPRESSION.md) for the behavior and limits.
 
 The browser app bundles pdf-lib 1.17.1 under `docs/vendor/`; its MIT license
