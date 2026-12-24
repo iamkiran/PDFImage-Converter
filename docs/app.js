@@ -1,22 +1,40 @@
 import * as pdfjsLib from "./vendor/pdfjs/pdf.mjs";
 
 const MAX_FILES = 20;
-const MAX_TOTAL_BYTES = 25 * 1024 * 1024;
+const MAX_TOTAL_BYTES = 50 * 1024 * 1024;
 const MAX_IMAGE_PIXELS = 16_000_000;
 const COMPRESSION_CONFIG = {
   inputThresholdBytes: 1024 * 1024,
   minimumOutputBytes: 1024 * 1024,
+  maximumOutputBytes: 50 * 1024 * 1024,
   maxPageDimension: 1800,
-  presets: [
-    { scale: 1.35, quality: 0.78 },
-    { scale: 1.1, quality: 0.65 },
-    { scale: 0.9, quality: 0.52 },
-    { scale: 0.72, quality: 0.4 },
-    { scale: 0.55, quality: 0.3 },
-    { scale: 0.42, quality: 0.24 },
-    { scale: 0.32, quality: 0.18 },
-    { scale: 0.25, quality: 0.12 },
-  ],
+  levels: {
+    low: [
+      { scale: 1.35, quality: 0.78 },
+      { scale: 1.1, quality: 0.65 },
+      { scale: 0.9, quality: 0.52 },
+      { scale: 0.72, quality: 0.4 },
+    ],
+    medium: [
+      { scale: 1.35, quality: 0.78 },
+      { scale: 1.1, quality: 0.65 },
+      { scale: 0.9, quality: 0.52 },
+      { scale: 0.72, quality: 0.4 },
+      { scale: 0.55, quality: 0.3 },
+      { scale: 0.42, quality: 0.24 },
+      { scale: 0.32, quality: 0.18 },
+      { scale: 0.25, quality: 0.12 },
+    ],
+    high: [
+      { scale: 1.1, quality: 0.65 },
+      { scale: 0.72, quality: 0.4 },
+      { scale: 0.55, quality: 0.3 },
+      { scale: 0.42, quality: 0.24 },
+      { scale: 0.32, quality: 0.18 },
+      { scale: 0.25, quality: 0.12 },
+      { scale: 0.18, quality: 0.08 },
+    ],
+  },
 };
 const IMAGE_EXTENSIONS = new Set([".bmp", ".gif", ".jpeg", ".jpg", ".png", ".webp"]);
 const statusElement = document.querySelector("#status");
@@ -63,7 +81,8 @@ async function imageToPdf(files) {
   const pdf = await PDFDocument.create();
   let totalPixels = 0;
 
-  for (const file of files) {
+  for (const [index, file] of files.entries()) {
+    showStatus(`Adding image ${index + 1} of ${files.length}…`);
     if (!IMAGE_EXTENSIONS.has(fileExtension(file.name))) {
       throw new Error(`Unsupported image format: ${file.name}`);
     }
@@ -121,7 +140,8 @@ async function mergePdfs(files) {
   const { PDFDocument } = PDFLib;
   const mergedPdf = await PDFDocument.create();
 
-  for (const file of files) {
+  for (const [index, file] of files.entries()) {
+    showStatus(`Merging file ${index + 1} of ${files.length}…`);
     if (fileExtension(file.name) !== ".pdf") {
       throw new Error(`Please select PDF files only: ${file.name}`);
     }
@@ -135,7 +155,7 @@ async function mergePdfs(files) {
   return mergedPdf.save();
 }
 
-async function compressPdf(bytes) {
+async function compressPdf(bytes, compressionLevel = "medium") {
   const { PDFDocument } = PDFLib;
   const source = await pdfjsLib.getDocument({ data: bytes.slice() }).promise;
   if (source.numPages === 0) {
@@ -143,12 +163,14 @@ async function compressPdf(bytes) {
     throw new Error("The PDF doesn't contain any pages to compress.");
   }
   let bestBytes;
+  const presets = COMPRESSION_CONFIG.levels[compressionLevel] || COMPRESSION_CONFIG.levels.medium;
 
   try {
-    for (const preset of COMPRESSION_CONFIG.presets) {
+    for (const [pass, preset] of presets.entries()) {
       const compressedPdf = await PDFDocument.create();
 
       for (let pageNumber = 1; pageNumber <= source.numPages; pageNumber += 1) {
+        showStatus(`Compressing: pass ${pass + 1} of ${presets.length}, page ${pageNumber} of ${source.numPages}…`);
         const sourcePage = await source.getPage(pageNumber);
         const pageSize = sourcePage.getViewport({ scale: 1 });
         const scale = Math.min(
@@ -191,6 +213,7 @@ async function compressPdf(bytes) {
       const candidate = await compressedPdf.save();
       if (
         candidate.length >= COMPRESSION_CONFIG.minimumOutputBytes &&
+        candidate.length <= COMPRESSION_CONFIG.maximumOutputBytes &&
         candidate.length < bytes.length &&
         (!bestBytes || candidate.length < bestBytes.length)
       ) {
@@ -218,7 +241,83 @@ function downloadPdf(bytes, name) {
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
-for (const form of document.querySelectorAll("form[data-mode]")) {
+const forms = document.querySelectorAll("form[data-mode]");
+
+// Blocks all tools while one is running, so two jobs can't share the status line.
+function setBusy(busy) {
+  for (const form of forms) form.inert = busy;
+}
+
+// Adds drag and drop plus a reorderable file list. input.files stays the source of truth.
+function setUpPicker(form) {
+  const input = form.elements.files;
+  const card = form.closest(".card");
+  const list = document.createElement("ol");
+  list.className = "file-list";
+  input.after(list);
+  let picked = [];
+
+  function update(next) {
+    picked = next;
+    const transfer = new DataTransfer();
+    for (const file of picked) transfer.items.add(file);
+    input.files = transfer.files;
+    list.replaceChildren(...picked.map(row));
+    if (statusElement.previousElementSibling === form) showStatus("");
+  }
+
+  function move(from, to) {
+    const next = [...picked];
+    next.splice(to, 0, ...next.splice(from, 1));
+    update(next);
+  }
+
+  function row(file, index) {
+    const item = document.createElement("li");
+    const name = document.createElement("span");
+    name.textContent = `${input.multiple ? `${index + 1}. ` : ""}${file.name} (${formatFileSize(file.size)})`;
+    name.title = file.name;
+    item.append(name);
+    const action = (text, label, disabled, run) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = text;
+      button.disabled = disabled;
+      button.setAttribute("aria-label", `${label} ${file.name}`);
+      button.addEventListener("click", run);
+      item.append(button);
+    };
+    if (input.multiple) {
+      action("↑", "Move up", index === 0, () => move(index, index - 1));
+      action("↓", "Move down", index === picked.length - 1, () => move(index, index + 1));
+    }
+    action("×", "Remove", false, () => update(picked.filter((_, i) => i !== index)));
+    return item;
+  }
+
+  const add = (files) => {
+    if (files.length) update(input.multiple ? [...picked, ...files] : [files[0]]);
+  };
+  input.addEventListener("change", () => add(Array.from(input.files)));
+  card.addEventListener("dragover", (event) => {
+    event.preventDefault();
+    card.classList.add("dragging");
+  });
+  card.addEventListener("dragleave", (event) => {
+    if (!card.contains(event.relatedTarget)) card.classList.remove("dragging");
+  });
+  card.addEventListener("drop", (event) => {
+    event.preventDefault();
+    card.classList.remove("dragging");
+    if (!form.inert) add(Array.from(event.dataTransfer.files));
+  });
+}
+
+// A file dropped outside a card would otherwise replace the page.
+for (const type of ["dragover", "drop"]) window.addEventListener(type, (event) => event.preventDefault());
+
+for (const form of forms) {
+  setUpPicker(form);
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     const files = Array.from(form.elements.files.files);
@@ -231,7 +330,7 @@ for (const form of document.querySelectorAll("form[data-mode]")) {
       return;
     }
     if (files.reduce((total, file) => total + file.size, 0) > MAX_TOTAL_BYTES) {
-      showStatus("The selected files must be no larger than 25 MB total.", true);
+      showStatus("The selected files must be no larger than 50 MB total.", true);
       return;
     }
     if (!window.PDFLib) {
@@ -239,8 +338,8 @@ for (const form of document.querySelectorAll("form[data-mode]")) {
       return;
     }
 
-    const button = form.querySelector("button");
-    button.disabled = true;
+    form.after(statusElement);
+    setBusy(true);
     showStatus("Processing files in your browser…");
     try {
       const mode = form.dataset.mode;
@@ -263,10 +362,11 @@ for (const form of document.querySelectorAll("form[data-mode]")) {
           showStatus("This PDF is 1 MiB or smaller, so compression wasn't needed.");
           return;
         }
-        showStatus("Compressing pages while keeping the result at least 1 MiB…");
-        const compressed = await compressPdf(new Uint8Array(await file.arrayBuffer()));
+        showStatus("Compressing pages while keeping the result between 1 MiB and 50 MB…");
+        const compressionLevel = form.elements["compression-level"].value;
+        const compressed = await compressPdf(new Uint8Array(await file.arrayBuffer()), compressionLevel);
         if (!compressed.metMinimum) {
-          showStatus("Compression couldn't make this PDF smaller while keeping it at least 1 MiB. No download was created.", true);
+          showStatus("Compression couldn't make this PDF smaller while keeping it between 1 MiB and 50 MB. No download was created.", true);
           return;
         }
         result = compressed.bytes;
@@ -279,7 +379,7 @@ for (const form of document.querySelectorAll("form[data-mode]")) {
     } catch (error) {
       showStatus(error instanceof Error ? error.message : "Couldn't process these files.", true);
     } finally {
-      button.disabled = false;
+      setBusy(false);
     }
   });
 }
