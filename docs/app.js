@@ -4,7 +4,7 @@ const MAX_FILES = 20;
 const MAX_TOTAL_BYTES = 25 * 1024 * 1024;
 const MAX_IMAGE_PIXELS = 16_000_000;
 const COMPRESSION_THRESHOLD_BYTES = 1024 * 1024;
-const COMPRESSION_TARGET_BYTES = 500 * 1024;
+const COMPRESSION_TARGET_BYTES = 1024 * 1024;
 const MAX_COMPRESSED_PAGE_DIMENSION = 1800;
 const IMAGE_EXTENSIONS = new Set([".bmp", ".gif", ".jpeg", ".jpg", ".png", ".webp"]);
 const statusElement = document.querySelector("#status");
@@ -262,10 +262,10 @@ for (const form of document.querySelectorAll("form[data-mode]")) {
           throw new Error(`Please select a PDF file: ${file.name}`);
         }
         if (file.size <= COMPRESSION_THRESHOLD_BYTES) {
-          showStatus("This PDF is 1 MB or smaller, so compression wasn't needed.");
+          showStatus("This PDF is 1 MiB or smaller, so compression wasn't needed.");
           return;
         }
-        showStatus("Compressing pages to try to get below 500 KB…");
+        showStatus("Compressing pages to try to get below 1 MiB…");
         const compressed = await compressPdf(new Uint8Array(await file.arrayBuffer()));
         if (!compressed.reduced) {
           showStatus("Compression couldn't reduce this PDF. No download was created.", true);
@@ -275,7 +275,7 @@ for (const form of document.querySelectorAll("form[data-mode]")) {
         filename = `${file.name.replace(/\.pdf$/i, "")}-compressed.pdf`;
         completionMessage = compressed.reachedTarget
           ? `Compressed to ${formatFileSize(result.length)}. Text is no longer selectable.`
-          : `Best-effort compression produced ${formatFileSize(result.length)}; it couldn't be reduced below 500 KB. Text is no longer selectable.`;
+          : `Best-effort compression produced ${formatFileSize(result.length)}; it couldn't be reduced below 1 MiB. Text is no longer selectable.`;
       }
 
       downloadPdf(result, filename);

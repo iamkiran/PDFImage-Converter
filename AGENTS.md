@@ -26,7 +26,7 @@ Preserve these limits unless the request explicitly changes them:
   is not guaranteed.
 - PDFs larger than 1 MiB are eligible for browser compression.
 - Compression rasterizes pages, removes selectable/searchable text, and attempts
-  to produce a result below 500 KiB.
+  to produce a result below 1 MiB.
 - Processing must remain local in the browser. Do not add file uploads or a
   backend without an explicit requirement.
 
