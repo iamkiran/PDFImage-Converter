@@ -13,7 +13,7 @@ and WebP. TIFF is not generally supported by browsers.
 2. Open **Settings → Pages**.
 3. Under **Build and deployment**, choose **Deploy from a branch**.
 4. Choose the `main` branch and `/docs` folder, then save.
-5. Visit `https://iamkiran.github.io/PDFImage-Converter/` after Pages finishes
+5. Visit `https://iamkiran.github.io/pdf-image-converter/` after Pages finishes
    deploying.
 
 The Pages source is limited to `docs/`, so the repository's `pdf/` and
