@@ -8,29 +8,28 @@ const COMPRESSION_CONFIG = {
   maxPageDimension: 1800,
   levels: {
     low: [
-      { scale: 1.35, quality: 0.78 },
-      { scale: 1.1, quality: 0.65 },
-      { scale: 0.9, quality: 0.52 },
-      { scale: 0.72, quality: 0.4 },
+      { scale: 1.35, quality: 0.92 },
+      { scale: 1.2, quality: 0.88 },
+      { scale: 1.05, quality: 0.84 },
+      { scale: 0.9, quality: 0.8 },
     ],
     medium: [
-      { scale: 1.35, quality: 0.78 },
-      { scale: 1.1, quality: 0.65 },
-      { scale: 0.9, quality: 0.52 },
-      { scale: 0.72, quality: 0.4 },
-      { scale: 0.55, quality: 0.3 },
-      { scale: 0.42, quality: 0.24 },
-      { scale: 0.32, quality: 0.18 },
-      { scale: 0.25, quality: 0.12 },
+      { scale: 1.2, quality: 0.88 },
+      { scale: 1.05, quality: 0.84 },
+      { scale: 0.95, quality: 0.8 },
+      { scale: 0.85, quality: 0.76 },
+      { scale: 0.75, quality: 0.7 },
     ],
     high: [
-      { scale: 1.1, quality: 0.65 },
-      { scale: 0.72, quality: 0.4 },
-      { scale: 0.55, quality: 0.3 },
-      { scale: 0.42, quality: 0.24 },
-      { scale: 0.32, quality: 0.18 },
-      { scale: 0.25, quality: 0.12 },
-      { scale: 0.18, quality: 0.08 },
+      { scale: 1.05, quality: 0.82 },
+      { scale: 0.9, quality: 0.75 },
+      { scale: 0.78, quality: 0.68 },
+      { scale: 0.65, quality: 0.58 },
+      { scale: 0.52, quality: 0.46 },
+      { scale: 0.42, quality: 0.35 },
+      { scale: 0.32, quality: 0.25 },
+      { scale: 0.25, quality: 0.18 },
+      { scale: 0.18, quality: 0.1 },
     ],
   },
 };
@@ -161,19 +160,24 @@ async function compressPdf(bytes, compressionLevel = "medium") {
     throw new Error("The PDF doesn't contain any pages to compress.");
   }
   let bestBytes;
-  showStatus("Trying structural PDF optimization…");
-  try {
-    const sourcePdf = await PDFDocument.load(bytes);
-    const optimizedBytes = await sourcePdf.save({ useObjectStreams: true });
-    if (optimizedBytes.length < bytes.length) {
-      bestBytes = optimizedBytes;
-    }
-  } catch {
-    showStatus("Structural optimization wasn't available; trying raster compression…");
-  }
   const presets = COMPRESSION_CONFIG.levels[compressionLevel] || COMPRESSION_CONFIG.levels.medium;
 
   try {
+    showStatus("Trying structural PDF optimization…");
+    try {
+      const sourcePdf = await PDFDocument.load(bytes);
+      const optimizedBytes = await sourcePdf.save({ useObjectStreams: true });
+      if (optimizedBytes.length < bytes.length) {
+        bestBytes = optimizedBytes;
+      }
+    } catch {
+      showStatus("Structural optimization wasn't available; trying raster compression…");
+    }
+
+    if (compressionLevel === "low" && bestBytes) {
+      return { bytes: bestBytes, compressed: true };
+    }
+
     for (const [pass, preset] of presets.entries()) {
       const compressedPdf = await PDFDocument.create();
 
@@ -224,6 +228,7 @@ async function compressPdf(bytes, compressionLevel = "medium") {
         (!bestBytes || candidate.length < bestBytes.length)
       ) {
         bestBytes = candidate;
+        if (compressionLevel === "low") break;
       }
     }
 
