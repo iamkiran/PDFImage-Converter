@@ -5,8 +5,6 @@ const MAX_TOTAL_BYTES = 50 * 1024 * 1024;
 const MAX_IMAGE_PIXELS = 16_000_000;
 const COMPRESSION_CONFIG = {
   inputThresholdBytes: 1024 * 1024,
-  minimumOutputBytes: 1024 * 1024,
-  maximumOutputBytes: 50 * 1024 * 1024,
   maxPageDimension: 1800,
   levels: {
     low: [
@@ -163,6 +161,16 @@ async function compressPdf(bytes, compressionLevel = "medium") {
     throw new Error("The PDF doesn't contain any pages to compress.");
   }
   let bestBytes;
+  showStatus("Trying structural PDF optimization…");
+  try {
+    const sourcePdf = await PDFDocument.load(bytes);
+    const optimizedBytes = await sourcePdf.save({ useObjectStreams: true });
+    if (optimizedBytes.length < bytes.length) {
+      bestBytes = optimizedBytes;
+    }
+  } catch {
+    showStatus("Structural optimization wasn't available; trying raster compression…");
+  }
   const presets = COMPRESSION_CONFIG.levels[compressionLevel] || COMPRESSION_CONFIG.levels.medium;
 
   try {
@@ -212,8 +220,6 @@ async function compressPdf(bytes, compressionLevel = "medium") {
 
       const candidate = await compressedPdf.save();
       if (
-        candidate.length >= COMPRESSION_CONFIG.minimumOutputBytes &&
-        candidate.length <= COMPRESSION_CONFIG.maximumOutputBytes &&
         candidate.length < bytes.length &&
         (!bestBytes || candidate.length < bestBytes.length)
       ) {
@@ -223,7 +229,7 @@ async function compressPdf(bytes, compressionLevel = "medium") {
 
     return {
       bytes: bestBytes,
-      metMinimum: Boolean(bestBytes),
+      compressed: Boolean(bestBytes),
     };
   } finally {
     await source.destroy();
@@ -362,14 +368,15 @@ for (const form of forms) {
           showStatus("This PDF is 1 MiB or smaller, so compression wasn't needed.");
           return;
         }
-        showStatus("Compressing pages while keeping the result between 1 MiB and 50 MB…");
+        showStatus("Compressing pages and selecting the smallest result…");
         const compressionLevelField = form.elements.namedItem("compression-level");
         const compressionLevel = compressionLevelField instanceof HTMLSelectElement
           ? compressionLevelField.value
           : "medium";
         const compressed = await compressPdf(new Uint8Array(await file.arrayBuffer()), compressionLevel);
-        if (!compressed.metMinimum) {
-          showStatus("Compression couldn't make this PDF smaller while keeping it between 1 MiB and 50 MB. No download was created.", true);
+        if (!compressed.compressed) {
+          const message = "Compression couldn't make this PDF smaller. Try High compression, or this PDF may already be compressed.";
+          showStatus(message, true);
           return;
         }
         result = compressed.bytes;
