@@ -363,7 +363,10 @@ for (const form of forms) {
           return;
         }
         showStatus("Compressing pages while keeping the result between 1 MiB and 50 MB…");
-        const compressionLevel = form.elements["compression-level"].value;
+        const compressionLevelField = form.elements.namedItem("compression-level");
+        const compressionLevel = compressionLevelField instanceof HTMLSelectElement
+          ? compressionLevelField.value
+          : "medium";
         const compressed = await compressPdf(new Uint8Array(await file.arrayBuffer()), compressionLevel);
         if (!compressed.metMinimum) {
           showStatus("Compression couldn't make this PDF smaller while keeping it between 1 MiB and 50 MB. No download was created.", true);
