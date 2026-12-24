@@ -26,8 +26,9 @@ compression, GitHub Pages hosting, or the repository's Python merge utility.
 - Keep processing local in the browser; do not upload selected files.
 - Preserve limits of 20 files, 25 MiB total, and 16 megapixels for images.
 - Preserve image support for BMP, GIF, JPEG, PNG, and WebP.
-- Keep compression as a separate, best-effort tool for PDFs larger than 1 MiB,
-  targeting an output below 1 MiB; do not download outputs that miss the target.
+- Keep compression as a separate, best-effort tool for PDFs larger than 1 MiB.
+  Select the smallest reduced output at or above 1 MiB; do not pad outputs or
+  download results below the minimum.
 - Explain that rasterization removes selectable/searchable text.
 - Keep PDF.js worker paths relative to `docs/app.js`.
 

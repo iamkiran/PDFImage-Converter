@@ -25,8 +25,9 @@ Preserve these limits unless the request explicitly changes them:
 - Images support BMP, GIF, JPEG, PNG, and WebP; TIFF is browser-dependent and
   is not guaranteed.
 - PDFs larger than 1 MiB are eligible for browser compression.
-- Compression rasterizes pages, removes selectable/searchable text, and attempts
-  to produce a result below 1 MiB; do not download results at or above the limit.
+- Compression rasterizes pages and removes selectable/searchable text. Select
+  the smallest reduced result at or above 1 MiB; do not pad results or download
+  results below the minimum.
 - Processing must remain local in the browser. Do not add file uploads or a
   backend without an explicit requirement.
 

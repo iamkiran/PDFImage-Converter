@@ -5,7 +5,7 @@ const MAX_TOTAL_BYTES = 25 * 1024 * 1024;
 const MAX_IMAGE_PIXELS = 16_000_000;
 const COMPRESSION_CONFIG = {
   inputThresholdBytes: 1024 * 1024,
-  targetBytes: 1024 * 1024,
+  minimumOutputBytes: 1024 * 1024,
   maxPageDimension: 1800,
   presets: [
     { scale: 1.35, quality: 0.78 },
@@ -189,22 +189,18 @@ async function compressPdf(bytes) {
       }
 
       const candidate = await compressedPdf.save();
-      if (!bestBytes || candidate.length < bestBytes.length) {
+      if (
+        candidate.length >= COMPRESSION_CONFIG.minimumOutputBytes &&
+        candidate.length < bytes.length &&
+        (!bestBytes || candidate.length < bestBytes.length)
+      ) {
         bestBytes = candidate;
-      }
-      if (candidate.length < COMPRESSION_CONFIG.targetBytes) {
-        return {
-          bytes: candidate,
-          reachedTarget: true,
-          reduced: candidate.length < bytes.length,
-        };
       }
     }
 
     return {
       bytes: bestBytes,
-      reachedTarget: bestBytes.length < COMPRESSION_CONFIG.targetBytes,
-      reduced: bestBytes.length < bytes.length,
+      metMinimum: Boolean(bestBytes),
     };
   } finally {
     await source.destroy();
@@ -267,14 +263,10 @@ for (const form of document.querySelectorAll("form[data-mode]")) {
           showStatus("This PDF is 1 MiB or smaller, so compression wasn't needed.");
           return;
         }
-        showStatus("Compressing pages to try to get below 1 MiB…");
+        showStatus("Compressing pages while keeping the result at least 1 MiB…");
         const compressed = await compressPdf(new Uint8Array(await file.arrayBuffer()));
-        if (!compressed.reachedTarget) {
-          showStatus("Compression couldn't get below 1 MiB. No download was created.", true);
-          return;
-        }
-        if (!compressed.reduced) {
-          showStatus("Compression couldn't reduce this PDF. No download was created.", true);
+        if (!compressed.metMinimum) {
+          showStatus("Compression couldn't make this PDF smaller while keeping it at least 1 MiB. No download was created.", true);
           return;
         }
         result = compressed.bytes;
