@@ -20,7 +20,7 @@
 Preserve these limits unless the request explicitly changes them:
 
 - Maximum 20 files per browser operation.
-- Maximum 25 MiB total per browser operation.
+- Maximum 50 MiB total per browser operation.
 - Maximum 16 megapixels total for image conversion.
 - Images support BMP, GIF, JPEG, PNG, and WebP; TIFF is browser-dependent and
   is not guaranteed.

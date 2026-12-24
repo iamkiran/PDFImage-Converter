@@ -41,16 +41,22 @@
 
       <section class="card" aria-labelledby="compress-heading">
         <h2 id="compress-heading">Compress PDF</h2>
-        <p>Select one PDF larger than 1 MiB. Compression tries to reduce it while keeping the result at least 1 MiB.</p>
+        <p>Select one PDF larger than 1 MiB. Choose a compression level and keep the result between 1 MiB and 50 MB.</p>
         <form data-mode="compress">
           <label for="compress-pdf">PDF file</label>
           <input id="compress-pdf" name="files" type="file" accept=".pdf,application/pdf" required>
-          <p class="field-note">Pages are rasterized; text won't remain selectable or searchable. Files up to 25 MB are supported.</p>
+          <label for="compression-level">Compression Level</label>
+          <select id="compression-level" name="compression-level">
+            <option value="low">Low - best quality</option>
+            <option value="medium" selected>Medium - balanced</option>
+            <option value="high">High - smallest size</option>
+          </select>
+          <p class="field-note">Pages are rasterized; text won't remain selectable or searchable. PDFs up to 50 MB are supported.</p>
           <button type="submit">Compress PDF</button>
         </form>
       </section>
 
-      <p class="notice">Limits: 20 files and 25 MB per operation; images are limited to 16 megapixels total. Processing is done in this browser. The hosted site is public, so don't share private documents through a shared device.</p>
+      <p class="notice">Limits: 20 files and 50 MB per operation; images are limited to 16 megapixels total. Processing is done in this browser. The hosted site is public, so don't share private documents through a shared device.</p>
       <footer>PDF processing powered by <a href="https://github.com/Hopding/pdf-lib">pdf-lib</a>.</footer>
     </main>
   </body>

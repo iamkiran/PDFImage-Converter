@@ -1,22 +1,40 @@
 import * as pdfjsLib from "./vendor/pdfjs/pdf.mjs";
 
 const MAX_FILES = 20;
-const MAX_TOTAL_BYTES = 25 * 1024 * 1024;
+const MAX_TOTAL_BYTES = 50 * 1024 * 1024;
 const MAX_IMAGE_PIXELS = 16_000_000;
 const COMPRESSION_CONFIG = {
   inputThresholdBytes: 1024 * 1024,
   minimumOutputBytes: 1024 * 1024,
+  maximumOutputBytes: 50 * 1024 * 1024,
   maxPageDimension: 1800,
-  presets: [
-    { scale: 1.35, quality: 0.78 },
-    { scale: 1.1, quality: 0.65 },
-    { scale: 0.9, quality: 0.52 },
-    { scale: 0.72, quality: 0.4 },
-    { scale: 0.55, quality: 0.3 },
-    { scale: 0.42, quality: 0.24 },
-    { scale: 0.32, quality: 0.18 },
-    { scale: 0.25, quality: 0.12 },
-  ],
+  levels: {
+    low: [
+      { scale: 1.35, quality: 0.78 },
+      { scale: 1.1, quality: 0.65 },
+      { scale: 0.9, quality: 0.52 },
+      { scale: 0.72, quality: 0.4 },
+    ],
+    medium: [
+      { scale: 1.35, quality: 0.78 },
+      { scale: 1.1, quality: 0.65 },
+      { scale: 0.9, quality: 0.52 },
+      { scale: 0.72, quality: 0.4 },
+      { scale: 0.55, quality: 0.3 },
+      { scale: 0.42, quality: 0.24 },
+      { scale: 0.32, quality: 0.18 },
+      { scale: 0.25, quality: 0.12 },
+    ],
+    high: [
+      { scale: 1.1, quality: 0.65 },
+      { scale: 0.72, quality: 0.4 },
+      { scale: 0.55, quality: 0.3 },
+      { scale: 0.42, quality: 0.24 },
+      { scale: 0.32, quality: 0.18 },
+      { scale: 0.25, quality: 0.12 },
+      { scale: 0.18, quality: 0.08 },
+    ],
+  },
 };
 const IMAGE_EXTENSIONS = new Set([".bmp", ".gif", ".jpeg", ".jpg", ".png", ".webp"]);
 const statusElement = document.querySelector("#status");
@@ -135,7 +153,7 @@ async function mergePdfs(files) {
   return mergedPdf.save();
 }
 
-async function compressPdf(bytes) {
+async function compressPdf(bytes, compressionLevel = "medium") {
   const { PDFDocument } = PDFLib;
   const source = await pdfjsLib.getDocument({ data: bytes.slice() }).promise;
   if (source.numPages === 0) {
@@ -143,9 +161,10 @@ async function compressPdf(bytes) {
     throw new Error("The PDF doesn't contain any pages to compress.");
   }
   let bestBytes;
+  const presets = COMPRESSION_CONFIG.levels[compressionLevel] || COMPRESSION_CONFIG.levels.medium;
 
   try {
-    for (const preset of COMPRESSION_CONFIG.presets) {
+    for (const preset of presets) {
       const compressedPdf = await PDFDocument.create();
 
       for (let pageNumber = 1; pageNumber <= source.numPages; pageNumber += 1) {
@@ -191,6 +210,7 @@ async function compressPdf(bytes) {
       const candidate = await compressedPdf.save();
       if (
         candidate.length >= COMPRESSION_CONFIG.minimumOutputBytes &&
+        candidate.length <= COMPRESSION_CONFIG.maximumOutputBytes &&
         candidate.length < bytes.length &&
         (!bestBytes || candidate.length < bestBytes.length)
       ) {
@@ -231,7 +251,7 @@ for (const form of document.querySelectorAll("form[data-mode]")) {
       return;
     }
     if (files.reduce((total, file) => total + file.size, 0) > MAX_TOTAL_BYTES) {
-      showStatus("The selected files must be no larger than 25 MB total.", true);
+      showStatus("The selected files must be no larger than 50 MB total.", true);
       return;
     }
     if (!window.PDFLib) {
@@ -263,10 +283,11 @@ for (const form of document.querySelectorAll("form[data-mode]")) {
           showStatus("This PDF is 1 MiB or smaller, so compression wasn't needed.");
           return;
         }
-        showStatus("Compressing pages while keeping the result at least 1 MiB…");
-        const compressed = await compressPdf(new Uint8Array(await file.arrayBuffer()));
+        showStatus("Compressing pages while keeping the result between 1 MiB and 50 MB…");
+        const compressionLevel = form.elements["compression-level"].value;
+        const compressed = await compressPdf(new Uint8Array(await file.arrayBuffer()), compressionLevel);
         if (!compressed.metMinimum) {
-          showStatus("Compression couldn't make this PDF smaller while keeping it at least 1 MiB. No download was created.", true);
+          showStatus("Compression couldn't make this PDF smaller while keeping it between 1 MiB and 50 MB. No download was created.", true);
           return;
         }
         result = compressed.bytes;

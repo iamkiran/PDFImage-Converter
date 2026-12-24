@@ -22,7 +22,7 @@ public even when its source repository is private; don't put private content in
 `docs/`. Publishing Pages from a private repository may require a GitHub plan
 that supports it.
 
-The browser app accepts up to 20 files and 25 MB per operation. Images are
+The browser app accepts up to 20 files and 50 MB per operation. Images are
 limited to 16 megapixels total. PDF/image processing runs locally in the
 browser. The Merge PDFs form downloads the merged file as
 `merged-YYYYMMDD-HHmmss.pdf` using local time. The Images to PDF form downloads
