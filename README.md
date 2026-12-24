@@ -24,8 +24,14 @@ that supports it.
 
 The browser app accepts up to 20 files and 25 MB per operation. Images are
 limited to 16 megapixels total. PDF/image processing runs locally in the
-browser. The `merge.py` script and GitHub Actions workflows remain available
-for local and Actions-based use.
+browser. The Merge PDFs form downloads the merged file as
+`merged-YYYYMMDD-HHmmss.pdf` using local time. The separate Compress PDF form
+accepts one PDF larger than 1 MB and rasterizes its pages to try to get the
+result below 500 KB. Rasterized pages lose selectable/searchable text, and
+PDFs with many pages may remain larger than the target. The `merge.py` script
+and GitHub Actions workflows remain available for local and Actions-based use.
+See [compression details](docs/COMPRESSION.md) for the behavior and limits.
 
 The browser app bundles pdf-lib 1.17.1 under `docs/vendor/`; its MIT license
-and the Apache 2.0 license for bundled tslib code are included there.
+and the Apache 2.0 license for bundled tslib code are included there. PDF.js
+4.10.38 is bundled under `docs/vendor/pdfjs/` with its Apache 2.0 license.

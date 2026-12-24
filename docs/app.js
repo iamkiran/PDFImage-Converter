@@ -1,12 +1,28 @@
+import * as pdfjsLib from "./vendor/pdfjs/pdf.mjs";
+
 const MAX_FILES = 20;
 const MAX_TOTAL_BYTES = 25 * 1024 * 1024;
 const MAX_IMAGE_PIXELS = 16_000_000;
+const COMPRESSION_THRESHOLD_BYTES = 1024 * 1024;
+const COMPRESSION_TARGET_BYTES = 500 * 1024;
+const MAX_COMPRESSED_PAGE_DIMENSION = 1800;
 const IMAGE_EXTENSIONS = new Set([".bmp", ".gif", ".jpeg", ".jpg", ".png", ".webp"]);
 const statusElement = document.querySelector("#status");
+
+pdfjsLib.GlobalWorkerOptions.workerSrc = new URL("./vendor/pdfjs/pdf.worker.mjs", import.meta.url).toString();
 
 function showStatus(message, isError = false) {
   statusElement.textContent = message;
   statusElement.classList.toggle("error", isError);
+}
+
+function formatFileSize(bytes) {
+  return `${(bytes / 1024).toFixed(1)} KB`;
+}
+
+function timestampForFilename(date = new Date()) {
+  const pad = (value) => String(value).padStart(2, "0");
+  return `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}-${pad(date.getHours())}${pad(date.getMinutes())}${pad(date.getSeconds())}`;
 }
 
 function fileExtension(name) {
@@ -107,6 +123,89 @@ async function mergePdfs(files) {
   return mergedPdf.save();
 }
 
+async function compressPdf(bytes) {
+  const { PDFDocument } = PDFLib;
+  const source = await pdfjsLib.getDocument({ data: bytes.slice() }).promise;
+  if (source.numPages === 0) {
+    await source.destroy();
+    throw new Error("The PDF doesn't contain any pages to compress.");
+  }
+  const presets = [
+    { scale: 1.35, quality: 0.78 },
+    { scale: 1.1, quality: 0.65 },
+    { scale: 0.9, quality: 0.52 },
+    { scale: 0.72, quality: 0.4 },
+    { scale: 0.55, quality: 0.3 },
+  ];
+  let bestBytes;
+
+  try {
+    for (const preset of presets) {
+      const compressedPdf = await PDFDocument.create();
+
+      for (let pageNumber = 1; pageNumber <= source.numPages; pageNumber += 1) {
+        const sourcePage = await source.getPage(pageNumber);
+        const pageSize = sourcePage.getViewport({ scale: 1 });
+        const scale = Math.min(
+          preset.scale,
+          MAX_COMPRESSED_PAGE_DIMENSION / Math.max(pageSize.width, pageSize.height),
+        );
+        const viewport = sourcePage.getViewport({ scale });
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.ceil(viewport.width));
+        canvas.height = Math.max(1, Math.ceil(viewport.height));
+        try {
+          const context = canvas.getContext("2d");
+          if (!context) {
+            throw new Error("Your browser couldn't prepare the PDF pages for compression.");
+          }
+          await sourcePage.render({ canvasContext: context, viewport, background: "#ffffff" }).promise;
+
+          const jpeg = await new Promise((resolve, reject) => {
+            canvas.toBlob(
+              (blob) => (blob ? resolve(blob) : reject(new Error("Couldn't compress a PDF page."))),
+              "image/jpeg",
+              preset.quality,
+            );
+          });
+          const embeddedImage = await compressedPdf.embedJpg(await jpeg.arrayBuffer());
+          const page = compressedPdf.addPage([pageSize.width, pageSize.height]);
+          page.drawImage(embeddedImage, {
+            x: 0,
+            y: 0,
+            width: pageSize.width,
+            height: pageSize.height,
+          });
+        } finally {
+          sourcePage.cleanup();
+          canvas.width = 0;
+          canvas.height = 0;
+        }
+      }
+
+      const candidate = await compressedPdf.save();
+      if (!bestBytes || candidate.length < bestBytes.length) {
+        bestBytes = candidate;
+      }
+      if (candidate.length < COMPRESSION_TARGET_BYTES) {
+        return {
+          bytes: candidate,
+          reachedTarget: true,
+          reduced: candidate.length < bytes.length,
+        };
+      }
+    }
+
+    return {
+      bytes: bestBytes,
+      reachedTarget: bestBytes.length < COMPRESSION_TARGET_BYTES,
+      reduced: bestBytes.length < bytes.length,
+    };
+  } finally {
+    await source.destroy();
+  }
+}
+
 function downloadPdf(bytes, name) {
   const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
   const link = document.createElement("a");
@@ -143,10 +242,41 @@ for (const form of document.querySelectorAll("form[data-mode]")) {
     button.disabled = true;
     showStatus("Processing files in your browser…");
     try {
-      const isImages = form.dataset.mode === "images";
-      const result = isImages ? await imageToPdf(files) : await mergePdfs(files);
-      downloadPdf(result, isImages ? "merged-images.pdf" : "merged-pdfs.pdf");
-      showStatus("Done. Your PDF download has started.");
+      const mode = form.dataset.mode;
+      let result;
+      let filename;
+      let completionMessage = "Done.";
+
+      if (mode === "images") {
+        result = await imageToPdf(files);
+        filename = "merged-images.pdf";
+      } else if (mode === "pdfs") {
+        result = await mergePdfs(files);
+        filename = `merged-${timestampForFilename()}.pdf`;
+      } else {
+        const [file] = files;
+        if (fileExtension(file.name) !== ".pdf") {
+          throw new Error(`Please select a PDF file: ${file.name}`);
+        }
+        if (file.size <= COMPRESSION_THRESHOLD_BYTES) {
+          showStatus("This PDF is 1 MB or smaller, so compression wasn't needed.");
+          return;
+        }
+        showStatus("Compressing pages to try to get below 500 KB…");
+        const compressed = await compressPdf(new Uint8Array(await file.arrayBuffer()));
+        if (!compressed.reduced) {
+          showStatus("Compression couldn't reduce this PDF. No download was created.", true);
+          return;
+        }
+        result = compressed.bytes;
+        filename = `${file.name.replace(/\.pdf$/i, "")}-compressed.pdf`;
+        completionMessage = compressed.reachedTarget
+          ? `Compressed to ${formatFileSize(result.length)}. Text is no longer selectable.`
+          : `Best-effort compression produced ${formatFileSize(result.length)}; it couldn't be reduced below 500 KB. Text is no longer selectable.`;
+      }
+
+      downloadPdf(result, filename);
+      showStatus(`${completionMessage} Your PDF download has started.`);
     } catch (error) {
       showStatus(error instanceof Error ? error.message : "Couldn't process these files.", true);
     } finally {

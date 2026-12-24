@@ -3,18 +3,18 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Merge PDFs or convert images to PDF in your browser.">
+    <meta name="description" content="Merge PDFs, compress PDFs, or convert images to PDF in your browser.">
     <title>PDF &amp; Image Converter</title>
     <link rel="stylesheet" href="./styles.css">
     <script defer src="./vendor/pdf-lib.min.js"></script>
-    <script defer src="./app.js"></script>
+    <script type="module" src="./app.js"></script>
   </head>
   <body>
     <main class="container">
       <header class="page-header">
         <p class="eyebrow">Runs locally in your browser</p>
         <h1>PDF &amp; Image Converter</h1>
-        <p>Combine PDFs or turn a set of images into one PDF. Your files stay on your device.</p>
+        <p>Merge PDFs, compress a PDF, or turn a set of images into one PDF. Your files stay on your device.</p>
       </header>
 
       <p id="status" class="status" role="status" aria-live="polite"></p>
@@ -36,6 +36,17 @@
           <label for="pdfs">PDF files</label>
           <input id="pdfs" name="files" type="file" accept=".pdf,application/pdf" multiple required>
           <button type="submit">Merge PDFs</button>
+        </form>
+      </section>
+
+      <section class="card" aria-labelledby="compress-heading">
+        <h2 id="compress-heading">Compress PDF</h2>
+        <p>Select one PDF larger than 1 MB. Compression tries to reduce it below 500 KB.</p>
+        <form data-mode="compress">
+          <label for="compress-pdf">PDF file</label>
+          <input id="compress-pdf" name="files" type="file" accept=".pdf,application/pdf" required>
+          <p class="field-note">Pages are rasterized; text won't remain selectable or searchable. Files up to 25 MB are supported.</p>
+          <button type="submit">Compress PDF</button>
         </form>
       </section>
 

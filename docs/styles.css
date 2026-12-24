@@ -192,6 +192,13 @@ input[type="file"]::file-selector-button:hover {
   color: var(--accent-dark);
 }
 
+.field-note {
+  margin: 0 0 18px;
+  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
 button {
   width: 100%;
   min-height: 48px;
