@@ -13,6 +13,10 @@ quality. In that case, the app reports that the target could not be reached and
 does not create a download. It also creates no download if compression does not
 reduce the file.
 
+The input threshold, target size, page-dimension cap, and quality/resolution
+passes are grouped in `COMPRESSION_CONFIG` near the top of `docs/app.js` for
+maintainer configuration.
+
 Rasterization removes selectable/searchable text and other original PDF
 features. PDFs with many pages may remain above the target size. The app
 supports files up to 25 MiB per operation.

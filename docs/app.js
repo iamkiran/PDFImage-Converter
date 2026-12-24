@@ -3,9 +3,21 @@ import * as pdfjsLib from "./vendor/pdfjs/pdf.mjs";
 const MAX_FILES = 20;
 const MAX_TOTAL_BYTES = 25 * 1024 * 1024;
 const MAX_IMAGE_PIXELS = 16_000_000;
-const COMPRESSION_THRESHOLD_BYTES = 1024 * 1024;
-const COMPRESSION_TARGET_BYTES = 1024 * 1024;
-const MAX_COMPRESSED_PAGE_DIMENSION = 1800;
+const COMPRESSION_CONFIG = {
+  inputThresholdBytes: 1024 * 1024,
+  targetBytes: 1024 * 1024,
+  maxPageDimension: 1800,
+  presets: [
+    { scale: 1.35, quality: 0.78 },
+    { scale: 1.1, quality: 0.65 },
+    { scale: 0.9, quality: 0.52 },
+    { scale: 0.72, quality: 0.4 },
+    { scale: 0.55, quality: 0.3 },
+    { scale: 0.42, quality: 0.24 },
+    { scale: 0.32, quality: 0.18 },
+    { scale: 0.25, quality: 0.12 },
+  ],
+};
 const IMAGE_EXTENSIONS = new Set([".bmp", ".gif", ".jpeg", ".jpg", ".png", ".webp"]);
 const statusElement = document.querySelector("#status");
 
@@ -130,20 +142,10 @@ async function compressPdf(bytes) {
     await source.destroy();
     throw new Error("The PDF doesn't contain any pages to compress.");
   }
-  const presets = [
-    { scale: 1.35, quality: 0.78 },
-    { scale: 1.1, quality: 0.65 },
-    { scale: 0.9, quality: 0.52 },
-    { scale: 0.72, quality: 0.4 },
-    { scale: 0.55, quality: 0.3 },
-    { scale: 0.42, quality: 0.24 },
-    { scale: 0.32, quality: 0.18 },
-    { scale: 0.25, quality: 0.12 },
-  ];
   let bestBytes;
 
   try {
-    for (const preset of presets) {
+    for (const preset of COMPRESSION_CONFIG.presets) {
       const compressedPdf = await PDFDocument.create();
 
       for (let pageNumber = 1; pageNumber <= source.numPages; pageNumber += 1) {
@@ -151,7 +153,7 @@ async function compressPdf(bytes) {
         const pageSize = sourcePage.getViewport({ scale: 1 });
         const scale = Math.min(
           preset.scale,
-          MAX_COMPRESSED_PAGE_DIMENSION / Math.max(pageSize.width, pageSize.height),
+          COMPRESSION_CONFIG.maxPageDimension / Math.max(pageSize.width, pageSize.height),
         );
         const viewport = sourcePage.getViewport({ scale });
         const canvas = document.createElement("canvas");
@@ -190,7 +192,7 @@ async function compressPdf(bytes) {
       if (!bestBytes || candidate.length < bestBytes.length) {
         bestBytes = candidate;
       }
-      if (candidate.length < COMPRESSION_TARGET_BYTES) {
+      if (candidate.length < COMPRESSION_CONFIG.targetBytes) {
         return {
           bytes: candidate,
           reachedTarget: true,
@@ -201,7 +203,7 @@ async function compressPdf(bytes) {
 
     return {
       bytes: bestBytes,
-      reachedTarget: bestBytes.length < COMPRESSION_TARGET_BYTES,
+      reachedTarget: bestBytes.length < COMPRESSION_CONFIG.targetBytes,
       reduced: bestBytes.length < bytes.length,
     };
   } finally {
@@ -261,7 +263,7 @@ for (const form of document.querySelectorAll("form[data-mode]")) {
         if (fileExtension(file.name) !== ".pdf") {
           throw new Error(`Please select a PDF file: ${file.name}`);
         }
-        if (file.size <= COMPRESSION_THRESHOLD_BYTES) {
+        if (file.size <= COMPRESSION_CONFIG.inputThresholdBytes) {
           showStatus("This PDF is 1 MiB or smaller, so compression wasn't needed.");
           return;
         }
