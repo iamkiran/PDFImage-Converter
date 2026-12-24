@@ -32,7 +32,7 @@ Preserve these limits unless the request explicitly changes them:
 
 The page downloads:
 
-- merged images as `merged-images.pdf`
+- merged images as `merged-images-YYYYMMDD-HHmmss.pdf`
 - merged PDFs as `merged-YYYYMMDD-HHmmss.pdf`
 - compressed PDFs as `<original-name>-compressed.pdf`
 

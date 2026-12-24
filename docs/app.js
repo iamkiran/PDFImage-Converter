@@ -249,7 +249,7 @@ for (const form of document.querySelectorAll("form[data-mode]")) {
 
       if (mode === "images") {
         result = await imageToPdf(files);
-        filename = "merged-images.pdf";
+        filename = `merged-images-${timestampForFilename()}.pdf`;
       } else if (mode === "pdfs") {
         result = await mergePdfs(files);
         filename = `merged-${timestampForFilename()}.pdf`;
