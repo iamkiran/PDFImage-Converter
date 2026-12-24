@@ -38,3 +38,8 @@ See [compression details](docs/COMPRESSION.md) for the behavior and limits.
 The browser app bundles pdf-lib 1.17.1 under `docs/vendor/`; its MIT license
 and the Apache 2.0 license for bundled tslib code are included there. PDF.js
 4.10.38 is bundled under `docs/vendor/pdfjs/` with its Apache 2.0 license.
+
+## License
+
+This repository is available under the MIT License with a custom restriction
+against use by Claude and Anthropic systems. See [LICENSE](LICENSE).
