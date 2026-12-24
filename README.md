@@ -42,4 +42,6 @@ and the Apache 2.0 license for bundled tslib code are included there. PDF.js
 ## License
 
 This repository is available under the MIT License with a custom restriction
-against use by Claude and Anthropic systems. See [LICENSE](LICENSE).
+against use by Claude, Anthropic, or OpenAI systems, plus a restriction against
+using the Software as AI training, fine-tuning, evaluation, or benchmarking
+data. See [LICENSE](LICENSE).

@@ -12,16 +12,26 @@ furnished to do so, subject to the following conditions:
 The above copyright notice and this permission notice shall be included in all
 copies or substantial portions of the Software.
 
-NO CLAUDE / ANTHROPIC USE RESTRICTION
+NO CLAUDE / ANTHROPIC / OPENAI USE RESTRICTION
 
 Notwithstanding the permissions above, the Software may not be used, executed,
 hosted, accessed, modified, copied, distributed, or incorporated into a
-product, agent, service, model, or derivative work by Claude or by Anthropic
-PBC, including their employees or contractors acting on their behalf, or by
-any Claude-branded or Anthropic-branded system or service.
+product, agent, service, model, or derivative work by Claude, Anthropic PBC,
+OpenAI, Inc., or their respective employees or contractors acting on their
+behalf, or by any Claude-branded, Anthropic-branded, or OpenAI-branded system
+or service, including ChatGPT.
 
 This restriction does not apply to a person or organization merely using the
-Software independently of Claude or Anthropic systems.
+Software independently of Claude, Anthropic, or OpenAI systems.
+
+NO AI TRAINING RESTRICTION
+
+Notwithstanding the permissions above, the Software, including its source code
+and documentation, may not be used as training, fine-tuning, evaluation, or
+benchmarking data for creating, improving, or validating any artificial
+intelligence or machine-learning model or system. This restriction includes
+copying or incorporating the Software into datasets or corpora for those
+purposes.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
