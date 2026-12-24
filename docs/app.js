@@ -136,6 +136,9 @@ async function compressPdf(bytes) {
     { scale: 0.9, quality: 0.52 },
     { scale: 0.72, quality: 0.4 },
     { scale: 0.55, quality: 0.3 },
+    { scale: 0.42, quality: 0.24 },
+    { scale: 0.32, quality: 0.18 },
+    { scale: 0.25, quality: 0.12 },
   ];
   let bestBytes;
 
